@@ -1,0 +1,32 @@
+@startuml
+scale 2
+hide footbox
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 14
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 8
+skinparam maxMessageSize 225
+autonumber
+actor "Клиент и\nприложение" as C
+participant "Модуль предварительного\nрешения" as B
+database "База данных" as D
+participant "Кредитный\nконвейер" as Q
+C -> B : I1 sync: отправить анкету\nключ повтора, продукт, сумма,\nсрок, доход, занятость, согласие
+ref over B,D
+I3 sync: проверить профиль, KYC и согласие по ID клиента
+end ref
+B -> D : I7 sync: сохранить вместе\nпроверку, запись истории\nи команду на оценку
+B --> C : I1 sync: анкета принята\nID проверки, статус «В обработке»
+B ->> Q : I4 async: запустить оценку\nанкета, ID проверки и команды
+Q --> B : I4 sync: команда принята
+loop Ожидание автоматического итога
+ B -> Q : I4 sync: запросить результат\nID проверки
+ Q --> B : I4 sync: итог, условия,\nвремя решения или «Ещё считаем»
+end
+B -> D : I7 sync: сохранить вместе\nрезультат, статус, историю\nи сообщения для отправки
+C -> B : I1 sync: узнать итог\nID проверки
+B --> C : I1 sync: предварительный итог\nусловия, срок действия,\nпредупреждение и следующий шаг
+@enduml
